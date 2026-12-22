@@ -41,7 +41,7 @@ if is_html:
     raise ValueError(f"Expected CSV, but received HTML (Content-Type: {content_type})")
 
 
-
+required = {"Date","HomeTeam", "AwayTeam"}
 
 
 temp_file_path = None
@@ -49,7 +49,7 @@ try:
     with NamedTemporaryFile(
         mode="wb",
         dir=bronze,
-        prefix=".E0_2627_",
+        prefix=".E0_2526_",
         suffix= ".tmp",
         delete= False
 
@@ -60,10 +60,10 @@ try:
         f.flush()
         os.fsync(f.fileno())
 
-        if r.content == 0 or temp_file_path.stat().st_size == 0:
+        if len(r.content )== 0 or temp_file_path.stat().st_size == 0:
             raise EmptyFileError("this file is empty")
-        with open(temp_file_path, "rb") as f:
-            first_line_bytes = f.readline()
+        with open(temp_file_path, "rb") as reader :
+            first_line_bytes = reader.readline()
 
 
         first_line = first_line_bytes.decode("utf-8-sig", errors="ignore")
@@ -71,13 +71,13 @@ try:
  
         columns = {col.strip() for col in first_line.strip().split(",")}
 
-        if ("Date","HomeTeam", "AwayTeam") not in first_line:
-            raise ValueError("wrong file")
+        if not required.issubset(columns):
+            raise ValueError("Wrong file format")
 
 
     os.replace(temp_file_path, file_path)
 
-except OSError:
+except (OSError,EmptyFileError,ValueError):
     if temp_file_path and temp_file_path.exists():
         temp_file_path.unlink(missing_ok=True)
     raise
